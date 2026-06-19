@@ -10,6 +10,6 @@ jobs:
   check-pii:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Check for PII leaks
         run: bash scripts/check-no-pii.sh
