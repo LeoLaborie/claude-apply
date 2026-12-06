@@ -1,3 +1,4 @@
+import { resolveWorkAuthorization } from '../lib/work-authorization.mjs';
 const norm = (s) =>
   (s || '')
     .toString()
@@ -165,6 +166,23 @@ export function classifyField(field) {
 }
 
 export function mapProfileValue(classKey, profile, opts = {}) {
+    const workAuthorization = opts.jobLocation
+    ? resolveWorkAuthorization(profile, opts.jobLocation)
+    : { status: 'manual_review' };
+
+  const workAuthValue =
+    workAuthorization.status === 'resolved'
+      ? workAuthorization.authorizedToWork
+        ? 'Yes'
+        : 'No'
+      : undefined;
+
+  const sponsorshipValue =
+    workAuthorization.status === 'resolved'
+      ? workAuthorization.requiresSponsorship
+        ? 'Yes'
+        : 'No'
+      : undefined;
   const eduIdx = opts.educationIndex ?? 0;
   const expIdx = opts.experienceIndex ?? 0;
   const edu = profile.education?.[eduIdx] || {};
@@ -189,8 +207,8 @@ export function mapProfileValue(classKey, profile, opts = {}) {
     experience_start: exp.start,
     experience_end: exp.end,
     experience_summary: exp.description,
-    work_auth: profile.work_authorization,
-    sponsorship: profile.requires_sponsorship ? 'Yes' : 'No',
+    work_auth: workAuthValue,
+    sponsorship: sponsorshipValue,
     availability: profile.availability_start,
     eeo_gender: profile.gender ?? 'Prefer not to say',
     eeo_ethnicity: profile.ethnicity ?? 'Prefer not to say',

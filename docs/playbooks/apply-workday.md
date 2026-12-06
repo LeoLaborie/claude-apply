@@ -22,7 +22,23 @@ Follow this playbook **step by step**. At the slightest anomaly (captcha, unknow
    - Maintenance page: `maintenance`, `temporarily unavailable` → STOP, ask user.
    - 404 / error page → STOP, ask user.
 6. **Pre-flight extension permission probe** (same as `apply.md` step 0.6): run `typeof document !== 'undefined' ? 'ok' : 'no document'` via `javascript_tool`. If permission error → STOP with the permission fix instructions.
+7. **Capture job location before authentication:**
 
+   - Extract the explicitly labelled job location from the original Workday job posting using `read_page`.
+   - Store it as `jobLocation` and preserve it throughout the application workflow.
+   - Do not confuse the job location with the applicant's residential country under `my-information`.
+   - Do not infer the job country from the company headquarters, applicant address, or job description.
+   - If the location is missing, remote without a specified country, or contains multiple ambiguous countries, STOP and ask the user.
+
+8. **Resolve work authorization:**
+
+   Import `resolveWorkAuthorization` from `src/lib/work-authorization.mjs`.
+
+   Call `resolveWorkAuthorization(profile, jobLocation)`.
+
+   - If `status` is `manual_review`, STOP and ask the user to confirm the job country.
+   - Preserve the resolved decision for all subsequent application steps.
+   - Never fall back to the global `work_authorization` or `requires_sponsorship` profile fields.
 ## 2. Authentication
 
 Import account helpers from `src/apply/workday/accounts.mjs`.
@@ -76,6 +92,17 @@ Repeat until step is `'review'`:
 4. If `'generic'` → **STOP**: "Unrecognized Workday step. URL: `<url>`. Ask the user what to do."
 5. If `'review'` → exit the loop, go to step 4 (Review).
 6. Fill the fields for the current step (see sub-sections below).
+
+   **Global work authorization and sponsorship handling — every step:**
+
+   - Scan every application step for work authorization and visa sponsorship questions.
+   - Classify each field using `classifyField(field)`.
+   - For `work_auth` and `sponsorship`, resolve answers using `mapProfileValue(key, profile, { jobLocation })`.
+   - Use the country-specific authorization decision captured in Step 1.
+   - If the mapper returns `undefined`, STOP and ask the user to clarify the job country.
+   - Verify each selected answer against the resolved decision before clicking Next.
+   - Do not answer unrelated visa-status or immigration-history questions using the sponsorship result.
+   - Keep the resolved decision consistent across all Workday steps.
 7. Click "Next" or "Save and Continue" via `find` + `click`.
 8. Wait 2 seconds for the next page to load.
 
@@ -100,7 +127,21 @@ for (const el of document.querySelectorAll('input, select, textarea')) {
 return out;
 ```
 
-For each field, call `classifyField(field)` → canonical key. Then `mapProfileValue(key, profile)` → value. Fill using:
+For each field, call `classifyField(field)` → canonical key. Then resolve its value using:
+
+`mapProfileValue(key, profile, { jobLocation })`
+
+For repeatable education and experience sections, also pass the appropriate `educationIndex` or `experienceIndex`.
+
+**Work authorization and sponsorship safeguards:**
+
+- For `work_auth` and `sponsorship`, use only the country-specific authorization decision resolved in Step 1.
+- If either mapper result is `undefined`, STOP and ask the user for clarification.
+- Never use the global `profile.work_authorization` or `profile.requires_sponsorship` values as a fallback.
+- Do not confuse the candidate's residential country with the job country.
+- Do not proceed to the next application step while either required authorization question remains unresolved.
+
+Fill using:
 
 - `form_input` for static inputs
 - React native setter pattern for React-controlled inputs (see `apply.md` step 5)

@@ -38,6 +38,7 @@ const OPTIONAL_FIELDS = [
   'internship_duration_months',
   'job_type',
   'auto_generate_cover_letter',
+  'work_authorizations',
 ];
 
 function validateEducationEntry(e, i) {
@@ -60,8 +61,58 @@ function validateExperienceEntry(e, i) {
 
 export function validateProfile(profile) {
   const errors = [];
-  if (!profile || typeof profile !== 'object') {
+
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
     return { ok: false, errors: ['profile must be an object'] };
+  }
+
+  if (profile.work_authorizations !== undefined) {
+    if (
+      !profile.work_authorizations ||
+      typeof profile.work_authorizations !== 'object' ||
+      Array.isArray(profile.work_authorizations)
+    ) {
+      errors.push('work_authorizations must be an object');
+    } else {
+      for (const [country, authorization] of Object.entries(
+        profile.work_authorizations
+      )) {
+        if (!country.trim()) {
+          errors.push('work_authorizations country must not be empty');
+          continue;
+        }
+
+        if (
+          !authorization ||
+          typeof authorization !== 'object' ||
+          Array.isArray(authorization)
+        ) {
+          errors.push(`work_authorizations.${country} must be an object`);
+          continue;
+        }
+
+        if (typeof authorization.authorized !== 'boolean') {
+          errors.push(
+            `work_authorizations.${country}.authorized must be a boolean`
+          );
+        }
+
+        if (typeof authorization.requires_sponsorship !== 'boolean') {
+          errors.push(
+            `work_authorizations.${country}.requires_sponsorship must be a boolean`
+          );
+        }
+
+        if (
+          authorization.authorized === true &&
+          authorization.requires_sponsorship === true
+        ) {
+          errors.push(
+            `work_authorizations.${country} cannot be authorized and require sponsorship simultaneously`
+          );
+        }
+      }
+    }
   }
   for (const f of REQUIRED_FIELDS) {
     if (profile[f] === undefined || profile[f] === null || profile[f] === '') {

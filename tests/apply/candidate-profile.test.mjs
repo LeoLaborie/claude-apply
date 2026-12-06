@@ -269,3 +269,72 @@ test('validateProfile rejects profile without cv_path', () => {
   assert.equal(ok, false);
   assert.ok(errors.some((e) => e.includes('cv_path')));
 });
+
+
+test('validateProfile accepts country-specific work authorizations', () => {
+  const profile = {
+    first_name: 'Test',
+    last_name: 'Candidate',
+    email: 'test@example.com',
+    phone: '+910000000000',
+    linkedin_url: 'https://linkedin.com/in/test',
+    github_url: 'https://github.com/test',
+    city: 'Mumbai',
+    country: 'India',
+    school: 'Example Institute',
+    degree: 'B.Tech',
+    graduation_year: 2023,
+    work_authorization: 'Indian citizen — authorized to work in India',
+    requires_sponsorship: false,
+    availability_start: '2027-01-01',
+    cv_path: 'cv.pdf',
+    auto_apply_min_score: 8.5,
+    nationality: 'Indian',
+    work_authorizations: {
+      India: {
+        authorized: true,
+        requires_sponsorship: false,
+      },
+    },
+  };
+
+  const { ok, errors } = validateProfile(profile);
+  assert.equal(ok, true, `errors: ${JSON.stringify(errors)}`);
+});
+
+test('validateProfile rejects invalid country-specific authorization values', () => {
+  const profile = {
+    first_name: 'Test',
+    last_name: 'Candidate',
+    email: 'test@example.com',
+    phone: '+910000000000',
+    linkedin_url: 'https://linkedin.com/in/test',
+    github_url: 'https://github.com/test',
+    city: 'Mumbai',
+    country: 'India',
+    school: 'Example Institute',
+    degree: 'B.Tech',
+    graduation_year: 2023,
+    work_authorization: 'Indian citizen',
+    requires_sponsorship: false,
+    availability_start: '2027-01-01',
+    cv_path: 'cv.pdf',
+    auto_apply_min_score: 8.5,
+    work_authorizations: {
+      India: {
+        authorized: 'yes',
+        requires_sponsorship: false,
+      },
+    },
+  };
+
+  const { ok, errors } = validateProfile(profile);
+  assert.equal(ok, false);
+  assert.ok(errors.some((error) => error.includes('authorized must be a boolean')));
+});
+test('validateProfile rejects null profile without throwing', () => {
+  const result = validateProfile(null);
+
+  assert.equal(result.ok, false);
+  assert.ok(result.errors.includes('profile must be an object'));
+});

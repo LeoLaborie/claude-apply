@@ -108,7 +108,15 @@ Search the page text and HTML for:
 ## 2bis. Resolving the real ATS (aggregator case)
 
 **Some sites (e.g. Welcome to the Jungle, Indeed Apply) are aggregators, not ATSes.** Their "Apply" button is often an `<a target="_blank">` pointing to the real ATS (Lever, Greenhouse, Workable, Ashby, Teamtailor, SmartRecruiters, etc.). A naive `click()` may open a new tab that the browser extension does not see.
+**Preserve job location before redirecting:**
 
+Before navigating away from the original job listing, extract its explicitly
+labelled job location (for example, the location shown beside the job title).
+Store it as `jobLocation`. Do not use the applicant's address or infer a
+country from the job description.
+
+If the original listing does not expose a clear location, retain that
+uncertainty. Do not replace it with the ATS company's address.
 **Procedure**:
 
 1. Find visible "Apply" / "Postuler" anchors via DOM query.
@@ -124,6 +132,14 @@ From the page, extract:
 - `role` (job title)
 - `jdText` (full job description)
 - `language`: call `detectLanguage({ title: role, description: jdText })` from `src/apply/language-detect.mjs`
+- `jobLocation`: explicitly labelled job location from the original listing, or from the ATS posting if no aggregator was involved.
+**Country resolution requirement:**
+
+1. Import `resolveWorkAuthorization` from `src/lib/work-authorization.mjs`.
+2. Call `resolveWorkAuthorization(profile, jobLocation)`.
+3. If the result is `manual_review`, STOP and ask the user to confirm the job's country.
+4. Never infer the country from the applicant's residential address.
+5. Preserve the resolved `jobLocation` for every subsequent form-filling step.
 
 Build `slug` from `company` in kebab-case, optionally suffixed with a role keyword.
 
@@ -175,7 +191,9 @@ Many ATSes hide education / experience / language / link / skill subforms behind
 
 3. For each field, call `classifyField` from `src/apply/field-classifier.mjs` to get its canonical key (`email`, `first_name`, `cv_upload`, `cover_letter_upload`, `education_school`, `experience_company`, `free_text`, `unknown`, …).
 
-4. Build `fields = [{ descriptor, classKey, value, sectionIndex }]`. For repeatable sections (education/experience), associate each field with an index based on DOM order. Use `mapProfileValue(classKey, profile, { educationIndex, experienceIndex })` to resolve values.
+4. Build `fields = [{ descriptor, classKey, value, sectionIndex }]`. For repeatable sections (education/experience), associate each field with an index based on DOM order. Use `mapProfileValue(classKey, profile, { educationIndex, experienceIndex, jobLocation })` to resolve values.
+
+   **Work authorization and sponsorship:** The mapper must use the preserved `jobLocation`. If either value is `undefined`, STOP and ask the user to confirm the job country. Never skip the question, use global profile values, or guess an answer.
 
 ## 5. Structured filling
 
@@ -213,7 +231,8 @@ If `clickInQuestion` throws `question not found` or `choice not found`, **STOP**
 
 For each field, in DOM order:
 
-- **Known structured class** (`email`, `first_name`, `phone`, …): resolve via `mapProfileValue(classKey, profile)` and fill using the appropriate method. Verify the final value matches.
+- **Known structured class** (`email`, `first_name`, `phone`, …): resolve via `mapProfileValue(classKey, profile, { jobLocation })` and fill using the appropriate method. Verify the final value matches.
+- **Work authorization and sponsorship:** use only the country-specific result. If the result is `undefined`, STOP before filling or submitting and ask the user for clarification.
 
 - **`cv_upload`**: resolve the CV path from the profile (`profile.cv_path`).
 

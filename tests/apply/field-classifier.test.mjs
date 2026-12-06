@@ -179,3 +179,60 @@ test('mapProfileValue: transcript/portfolio/other fallback to CV', () => {
   assert.equal(mapProfileValue('portfolio_upload', profile), '/path/to/cv.pdf');
   assert.equal(mapProfileValue('other_upload', profile), '/path/to/cv.pdf');
 });
+
+const authorizationTestProfile = {
+  first_name: 'Test',
+  last_name: 'Candidate',
+  work_authorization: 'Authorized to work in India',
+  requires_sponsorship: false,
+  work_authorizations: {
+    India: {
+      authorized: true,
+      requires_sponsorship: false,
+    },
+  },
+};
+
+test('mapProfileValue: India uses Indian work authorization', () => {
+  assert.equal(
+    mapProfileValue('work_auth', authorizationTestProfile, {
+      jobLocation: 'Bengaluru, India',
+    }),
+    'Yes'
+  );
+
+  assert.equal(
+    mapProfileValue('sponsorship', authorizationTestProfile, {
+      jobLocation: 'Bengaluru, India',
+    }),
+    'No'
+  );
+});
+
+test('mapProfileValue: UK job requires sponsorship', () => {
+  assert.equal(
+    mapProfileValue('work_auth', authorizationTestProfile, {
+      jobLocation: 'London, United Kingdom',
+    }),
+    'No'
+  );
+
+  assert.equal(
+    mapProfileValue('sponsorship', authorizationTestProfile, {
+      jobLocation: 'London, United Kingdom',
+    }),
+    'Yes'
+  );
+});
+
+test('mapProfileValue: missing job location does not guess', () => {
+  assert.equal(mapProfileValue('work_auth', authorizationTestProfile), undefined);
+  assert.equal(mapProfileValue('sponsorship', authorizationTestProfile), undefined);
+});
+
+test('mapProfileValue: ambiguous job location does not guess', () => {
+  const opts = { jobLocation: 'London, UK / Berlin, Germany' };
+
+  assert.equal(mapProfileValue('work_auth', authorizationTestProfile, opts), undefined);
+  assert.equal(mapProfileValue('sponsorship', authorizationTestProfile, opts), undefined);
+});
