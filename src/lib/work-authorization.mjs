@@ -1,59 +1,57 @@
-
-const COUNTRY_ALIASES = {
-  india: 'India',
-  'united states': 'United States',
-  'united states of america': 'United States',
-  usa: 'United States',
-  'u.s.': 'United States',
-  'united kingdom': 'United Kingdom',    
-  uk: 'United Kingdom',
-  britain: 'United Kingdom',
-  germany: 'Germany',
-  france: 'France',
-  canada: 'Canada',
-  australia: 'Australia',
-  japan: 'Japan',
-  singapore: 'Singapore',
-  ireland: 'Ireland',
-  netherlands: 'Netherlands',
-  sweden: 'Sweden',
-  switzerland: 'Switzerland',
-  poland: 'Poland',
-  'south korea': 'South Korea',
-  'new zealand': 'New Zealand',
-  uae: 'United Arab Emirates',
-  'united arab emirates': 'United Arab Emirates',
-};
-
-function normalizeCountry(value) {
-  if (typeof value !== 'string' || !value.trim()) return null;
-
-  const input = value.toLowerCase().trim();
-  const matches = Object.entries(COUNTRY_ALIASES)
-    .filter(([alias]) => {
-      const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      return new RegExp(`(^|[^a-z])${escaped}($|[^a-z])`, 'i').test(input);
-    })
-    .map(([, country]) => country);
-
-  const unique = [...new Set(matches)];
-  return unique.length === 1 ? unique[0] : null;
-}
+import { detectJobCountry } from './country-detection.mjs';
 
 export function resolveWorkAuthorization(profile, jobLocation) {
-  const country = normalizeCountry(jobLocation);
-
-  if (!country) {
+  // 1. Validate candidate profile.
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
     return {
       status: 'manual_review',
-      reason: 'Unable to identify one unambiguous job country',
+      reason: 'Invalid or missing candidate profile',
     };
   }
 
+  // 2. Identify the job country.
+  const countryResult = detectJobCountry(jobLocation);
+
+  if (countryResult.status !== 'resolved') {
+    return {
+      status: 'manual_review',
+      reason: countryResult.reason,
+    };
+  }
+
+  const country = countryResult.country;
+
+  // 3. Validate the country authorization configuration.
+  if (
+    profile.work_authorizations !== undefined &&
+    (!profile.work_authorizations ||
+      typeof profile.work_authorizations !== 'object' ||
+      Array.isArray(profile.work_authorizations))
+  ) {
+    return {
+      status: 'manual_review',
+      reason: 'Invalid work authorization configuration',
+    };
+  }
+
+  // 4. Check explicit country-specific authorization.
   const authorization = profile.work_authorizations?.[country];
 
-  // Explicit country-specific authorization takes precedence.
-  if (authorization) {
+  if (authorization !== undefined) {
+    if (
+      !authorization ||
+      typeof authorization !== 'object' ||
+      Array.isArray(authorization) ||
+      typeof authorization.authorized !== 'boolean' ||
+      typeof authorization.requires_sponsorship !== 'boolean' ||
+      (authorization.authorized === true && authorization.requires_sponsorship === true)
+    ) {
+      return {
+        status: 'manual_review',
+        reason: 'Incomplete or invalid country authorization',
+      };
+    }
+
     return {
       status: 'resolved',
       country,
@@ -62,7 +60,7 @@ export function resolveWorkAuthorization(profile, jobLocation) {
     };
   }
 
-  // Your confirmed Indian work authorization.
+  // 5. Confirmed Indian work authorization.
   if (country === 'India' && profile.nationality === 'Indian') {
     return {
       status: 'resolved',
@@ -72,7 +70,7 @@ export function resolveWorkAuthorization(profile, jobLocation) {
     };
   }
 
-  // No independent authorization is established for this country.
+  // 6. No independent authorization established.
   return {
     status: 'resolved',
     country,

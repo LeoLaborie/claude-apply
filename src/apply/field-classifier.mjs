@@ -166,7 +166,7 @@ export function classifyField(field) {
 }
 
 export function mapProfileValue(classKey, profile, opts = {}) {
-    const workAuthorization = opts.jobLocation
+  const workAuthorization = opts.jobLocation
     ? resolveWorkAuthorization(profile, opts.jobLocation)
     : { status: 'manual_review' };
 

@@ -133,7 +133,7 @@ From the page, extract:
 - `jdText` (full job description)
 - `language`: call `detectLanguage({ title: role, description: jdText })` from `src/apply/language-detect.mjs`
 - `jobLocation`: explicitly labelled job location from the original listing, or from the ATS posting if no aggregator was involved.
-**Country resolution requirement:**
+  **Country resolution requirement:**
 
 1. Import `resolveWorkAuthorization` from `src/lib/work-authorization.mjs`.
 2. Call `resolveWorkAuthorization(profile, jobLocation)`.

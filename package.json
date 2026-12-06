@@ -44,6 +44,7 @@
     "prettier": "^3.8.3"
   },
   "dependencies": {
+    "i18n-iso-countries": "^7.14.0",
     "js-yaml": "^4.1.0",
     "yaml": "^2.8.3"
   }

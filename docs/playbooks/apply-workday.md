@@ -23,7 +23,6 @@ Follow this playbook **step by step**. At the slightest anomaly (captcha, unknow
    - 404 / error page → STOP, ask user.
 6. **Pre-flight extension permission probe** (same as `apply.md` step 0.6): run `typeof document !== 'undefined' ? 'ok' : 'no document'` via `javascript_tool`. If permission error → STOP with the permission fix instructions.
 7. **Capture job location before authentication:**
-
    - Extract the explicitly labelled job location from the original Workday job posting using `read_page`.
    - Store it as `jobLocation` and preserve it throughout the application workflow.
    - Do not confuse the job location with the applicant's residential country under `my-information`.
@@ -35,10 +34,10 @@ Follow this playbook **step by step**. At the slightest anomaly (captcha, unknow
    Import `resolveWorkAuthorization` from `src/lib/work-authorization.mjs`.
 
    Call `resolveWorkAuthorization(profile, jobLocation)`.
-
    - If `status` is `manual_review`, STOP and ask the user to confirm the job country.
    - Preserve the resolved decision for all subsequent application steps.
    - Never fall back to the global `work_authorization` or `requires_sponsorship` profile fields.
+
 ## 2. Authentication
 
 Import account helpers from `src/apply/workday/accounts.mjs`.
@@ -94,7 +93,6 @@ Repeat until step is `'review'`:
 6. Fill the fields for the current step (see sub-sections below).
 
    **Global work authorization and sponsorship handling — every step:**
-
    - Scan every application step for work authorization and visa sponsorship questions.
    - Classify each field using `classifyField(field)`.
    - For `work_auth` and `sponsorship`, resolve answers using `mapProfileValue(key, profile, { jobLocation })`.
@@ -103,6 +101,7 @@ Repeat until step is `'review'`:
    - Verify each selected answer against the resolved decision before clicking Next.
    - Do not answer unrelated visa-status or immigration-history questions using the sponsorship result.
    - Keep the resolved decision consistent across all Workday steps.
+
 7. Click "Next" or "Save and Continue" via `find` + `click`.
 8. Wait 2 seconds for the next page to load.
 

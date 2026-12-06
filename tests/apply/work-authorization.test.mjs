@@ -29,10 +29,7 @@ test('UK job: requires sponsorship when no UK authorization exists', () => {
 });
 
 test('Ambiguous multiple-country location requires manual review', () => {
-  const result = resolveWorkAuthorization(
-    profile,
-    'London, UK / Berlin, Germany'
-  );
+  const result = resolveWorkAuthorization(profile, 'London, UK / Berlin, Germany');
 
   assert.equal(result.status, 'manual_review');
 });
@@ -60,4 +57,65 @@ test('Explicit country authorization takes precedence', () => {
   assert.equal(result.status, 'resolved');
   assert.equal(result.authorizedToWork, true);
   assert.equal(result.requiresSponsorship, false);
+});
+test('Recognized country outside the original alias list requires sponsorship', () => {
+  const result = resolveWorkAuthorization({ nationality: 'Indian' }, 'Reykjavik, Iceland');
+
+  assert.equal(result.status, 'resolved');
+  assert.equal(result.country, 'Iceland');
+  assert.equal(result.authorizedToWork, false);
+  assert.equal(result.requiresSponsorship, true);
+});
+
+test('Null profile requires manual review instead of crashing', () => {
+  const result = resolveWorkAuthorization(null, 'London, United Kingdom');
+
+  assert.equal(result.status, 'manual_review');
+});
+
+test('Incomplete country authorization requires manual review', () => {
+  const candidate = {
+    ...profile,
+    work_authorizations: {
+      India: {
+        authorized: true,
+      },
+    },
+  };
+
+  const result = resolveWorkAuthorization(candidate, 'Bengaluru, India');
+
+  assert.equal(result.status, 'manual_review');
+});
+test('Contradictory authorization requires manual review', () => {
+  const candidate = {
+    ...profile,
+    work_authorizations: {
+      India: {
+        authorized: true,
+        requires_sponsorship: true,
+      },
+    },
+  };
+
+  const result = resolveWorkAuthorization(candidate, 'Bengaluru, India');
+
+  assert.equal(result.status, 'manual_review');
+});
+
+test('Invalid work_authorizations array requires manual review', () => {
+  const candidate = {
+    ...profile,
+    work_authorizations: [],
+  };
+
+  const result = resolveWorkAuthorization(candidate, 'Bengaluru, India');
+
+  assert.equal(result.status, 'manual_review');
+});
+
+test('Location mentioning multiple countries requires manual review', () => {
+  const result = resolveWorkAuthorization(profile, 'Remote role, India office, Germany team');
+
+  assert.equal(result.status, 'manual_review');
 });

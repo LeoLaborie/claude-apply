@@ -74,39 +74,26 @@ export function validateProfile(profile) {
     ) {
       errors.push('work_authorizations must be an object');
     } else {
-      for (const [country, authorization] of Object.entries(
-        profile.work_authorizations
-      )) {
+      for (const [country, authorization] of Object.entries(profile.work_authorizations)) {
         if (!country.trim()) {
           errors.push('work_authorizations country must not be empty');
           continue;
         }
 
-        if (
-          !authorization ||
-          typeof authorization !== 'object' ||
-          Array.isArray(authorization)
-        ) {
+        if (!authorization || typeof authorization !== 'object' || Array.isArray(authorization)) {
           errors.push(`work_authorizations.${country} must be an object`);
           continue;
         }
 
         if (typeof authorization.authorized !== 'boolean') {
-          errors.push(
-            `work_authorizations.${country}.authorized must be a boolean`
-          );
+          errors.push(`work_authorizations.${country}.authorized must be a boolean`);
         }
 
         if (typeof authorization.requires_sponsorship !== 'boolean') {
-          errors.push(
-            `work_authorizations.${country}.requires_sponsorship must be a boolean`
-          );
+          errors.push(`work_authorizations.${country}.requires_sponsorship must be a boolean`);
         }
 
-        if (
-          authorization.authorized === true &&
-          authorization.requires_sponsorship === true
-        ) {
+        if (authorization.authorized === true && authorization.requires_sponsorship === true) {
           errors.push(
             `work_authorizations.${country} cannot be authorized and require sponsorship simultaneously`
           );

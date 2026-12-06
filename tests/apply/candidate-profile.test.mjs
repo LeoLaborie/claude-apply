@@ -270,7 +270,6 @@ test('validateProfile rejects profile without cv_path', () => {
   assert.ok(errors.some((e) => e.includes('cv_path')));
 });
 
-
 test('validateProfile accepts country-specific work authorizations', () => {
   const profile = {
     first_name: 'Test',
